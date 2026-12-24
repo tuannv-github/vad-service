@@ -1,6 +1,11 @@
 # Dev overlay — use via ./dev.sh (bind mounts + auto-reload on backend/*.py).
 services:
   vad:
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
     environment:
       VAD_RELOAD: "true"
       VAD_RELOAD_DELAY: "0.5"

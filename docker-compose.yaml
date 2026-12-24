@@ -2,6 +2,11 @@
 # Dev with bind mounts + reload: ./dev.sh
 services:
   vad:
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
     build:
       context: .
       dockerfile: Dockerfile
