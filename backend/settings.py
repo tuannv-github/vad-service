@@ -94,6 +94,14 @@ def get_settings() -> VadSettings:
         return VadSettings(**_settings.to_api())
 
 
+def settings_for(patch: dict[str, Any] | None) -> VadSettings:
+    """The service's settings with one client's own values laid over them (not saved)."""
+    cfg = get_settings()
+    if patch:
+        cfg.apply_patch(patch)
+    return cfg
+
+
 def update_settings(patch: dict[str, Any]) -> tuple[VadSettings, dict[str, str]]:
     global _settings
     with _lock:

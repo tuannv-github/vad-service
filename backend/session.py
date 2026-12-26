@@ -52,6 +52,9 @@ class VadSession:
     stream_timeline_base_sec: float = 0.0
     pending_speech_start_rel_sec: float | None = None
     last_end_at: float | None = None
+    # This client's own VAD settings (socket event set_settings, 2026-12-25: one set per microphone), laid over
+    # the service's settings; empty = the service's settings, as before.
+    settings_patch: dict = field(default_factory=dict)
     _audio_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
     def reset_utterance_cycle(self) -> None:

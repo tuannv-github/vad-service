@@ -208,6 +208,13 @@ async def audio_stream(sid, data):
 
 
 @sio.event
+async def set_settings(sid, data=None):
+    """This client's own VAD settings (threshold, neg_threshold, min_speech_ms, ...), e.g. one set per microphone;
+    {} = the service's settings again. Not saved; the reply has the settings now in use."""
+    return await engine.set_session_settings(sid, (data or {}).get("settings") if isinstance(data, dict) else None)
+
+
+@sio.event
 async def end_speech(sid, data=None):
     await engine.end_speech(sid, emit=_socket_emit)
 

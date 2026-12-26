@@ -12,7 +12,7 @@ from recordings import UtteranceRecording
 from request_stats import build_stats_payload
 from session import SessionManager, UtteranceCompletion, VadSession
 from config import VAD_SAVE_DIR, VAD_SAVE_SPEECH
-from settings import get_settings
+from settings import VadSettings, get_settings, settings_for  # noqa: F401
 from vad import TARGET_SAMPLE_RATE, VADProcessor
 from vad_pipeline import VadPipeline
 
@@ -39,7 +39,7 @@ class VadEngine:
         emit: EmitFn | None = None,
     ) -> dict[str, Any]:
         session = self.sessions.get(client_id)
-        settings = get_settings()
+        settings = settings_for(session.settings_patch)
 
         if payload.get("audio") is None:
             if emit:
@@ -81,6 +81,18 @@ class VadEngine:
             "events": [{"event": e, "data": d} for e, d in events],
             "cancel_inference": result.cancel_inference,
         }
+
+    async def set_session_settings(self, client_id: str, patch: dict[str, Any] | None) -> dict[str, Any]:
+        """One client's own VAD settings (None / {} = back to the service's). Its stream restarts on them."""
+        session = self.sessions.get(client_id)
+        clean = {k: v for k, v in (patch or {}).items() if k in VadSettings.__dataclass_fields__}
+        errors = VadSettings().apply_patch(clean)
+        if errors:
+            return {"ok": False, "errors": errors}
+        async with session._audio_lock:
+            session.settings_patch = clean
+            session.stream_vad = None
+        return {"ok": True, "settings": settings_for(clean).to_api(), "own": sorted(clean)}
 
     async def end_speech(self, client_id: str, *, emit: EmitFn | None = None) -> dict[str, Any]:
         """Force end of current utterance (manual flush)."""
@@ -162,7 +174,7 @@ class VadEngine:
         sample_rate: int,
         completion: UtteranceCompletion,
     ) -> list[tuple[str, dict]]:
-        settings = get_settings()
+        settings = settings_for(self.sessions.get(client_id).settings_patch)
         events: list[tuple[str, dict]] = []
 
         vad_pcm = self.pipeline.extract_from_completion(completion, sample_rate, settings)
